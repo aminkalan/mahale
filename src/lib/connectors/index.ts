@@ -53,7 +53,7 @@ export const registry: {
     kind: "auto",
     source: "WorldPop / OSRM",
     caveat:
-      "برآورد جمعیتی و مسیریابی بر اساس داده WorldPop و OpenStreetMap؛ در صورت نبود داده ردیفی ثبت نمی‌شود.",
+      "برآورد جمعیتی و مسیریابی بر اساس داده WorldPop و OpenStreetMap؛ R2 شمار محل‌های کار قابل دسترس است (پروکسی شغلی)، نه شغل واقعی. در صورت نبود داده ردیفی ثبت نمی‌شود.",
   },
   {
     id: "official-file",

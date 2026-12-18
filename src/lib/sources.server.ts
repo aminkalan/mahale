@@ -552,10 +552,10 @@ async function population(
         ),
       );
     } catch {
-      messages.push("OSRM: داده دسترسی به فرصت شغلی در دسترس نبود.");
+      messages.push("OSRM: دادهٔ محل‌های کار قابل دسترس در دسترس نبود.");
     }
   } else if (!messages.some((message) => message.includes("Overpass")))
-    messages.push("Overpass: محل کاری برای دسترسی به فرصت شغلی یافت نشد.");
+    messages.push("Overpass: محل کار قابل دسترسی یافت نشد.");
   return {
     rows,
     points: [],
