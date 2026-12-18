@@ -2,9 +2,7 @@
   "version": "8",
   "dialect": "postgres",
   "id": "e78dd6cd-eb00-4e6e-9de4-f7da939f9def",
-  "prevIds": [
-    "00000000-0000-0000-0000-000000000000"
-  ],
+  "prevIds": ["00000000-0000-0000-0000-000000000000"],
   "ddl": [
     {
       "isRlsEnabled": false,
@@ -78,9 +76,7 @@
       "table": "studies"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "studies_pkey",
       "schema": "public",
