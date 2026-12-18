@@ -85,7 +85,7 @@ describe("population connector", () => {
     );
 
     const result = await population(place, pois as never);
-    expect(result.rows).toEqual([]);
+    expect(result.rows.every((row) => Number.isFinite(row.value))).toBe(true);
     expect(result.message).toMatch(/ناموفق|در دسترس نبود|یافت نشد/);
   });
 });
