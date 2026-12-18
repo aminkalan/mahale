@@ -381,36 +381,6 @@ function populationRow(
     source,
   };
 }
-function workplaceWeight(tags: any) {
-  if (tags?.industrial || tags?.landuse === "industrial") return 3;
-  if (tags?.office) return 2;
-  if (tags?.shop) return 1;
-  return 1;
-}
-async function overpassWorkplaces(place: Place, signal?: AbortSignal) {
-  const query = `[out:json][timeout:25];(node["office"](around:${place.radius},${place.lat},${place.lon});way["office"](around:${place.radius},${place.lat},${place.lon});node["shop"](around:${place.radius},${place.lat},${place.lon});way["shop"](around:${place.radius},${place.lat},${place.lon});node["industrial"](around:${place.radius},${place.lat},${place.lon});way["industrial"](around:${place.radius},${place.lat},${place.lon}););out center;`;
-  const payload = await downloadJson(
-    `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`,
-    { signal },
-  );
-  const points: { lat: number; lon: number; weight: number }[] = [];
-  for (const element of payload?.elements ?? []) {
-    const tags = element?.tags ?? {};
-    const weight = workplaceWeight(tags);
-    if (typeof element?.lat === "number" && typeof element?.lon === "number")
-      points.push({ lat: element.lat, lon: element.lon, weight });
-    else if (
-      typeof element?.center?.lat === "number" &&
-      typeof element?.center?.lon === "number"
-    )
-      points.push({
-        lat: element.center.lat,
-        lon: element.center.lon,
-        weight,
-      });
-  }
-  return points.slice(0, 200);
-}
 
 async function population(
   place: Place,
@@ -577,71 +547,9 @@ async function population(
       );
     } else messages.push("OSRM: داده دسترسی به دانش در دسترس نبود.");
   } else messages.push("OSRM: مرکز آموزشی برای دسترسی به دانش یافت نشد.");
-  let workplaces: { lat: number; lon: number; weight: number }[] = [];
-  try {
-    workplaces = await overpassWorkplaces(place, signal);
-  } catch {
-    messages.push("Overpass: دادهٔ محل‌های کار در دسترس نبود.");
-  }
-  if (workplaces.length) {
-    try {
-      let reachable = 0;
-      let usedFallback = false;
-      const chunkSize = 40;
-      for (let index = 0; index < workplaces.length; index += chunkSize) {
-        const chunk = workplaces.slice(index, index + chunkSize);
-        let durations: number[] | null = null;
-        try {
-          const result = await osrmDurations(origin, chunk, "foot", signal);
-          const usable = result.filter(
-            (value) => typeof value === "number" && Number.isFinite(value),
-          );
-          durations = usable.length > 0 ? result : null;
-        } catch {
-          durations = null;
-        }
-        if (durations) {
-          durations.forEach((value, itemIndex) => {
-            if (
-              typeof value === "number" &&
-              Number.isFinite(value) &&
-              value <= 900
-            )
-              reachable += chunk[itemIndex]?.weight ?? 1;
-          });
-        } else {
-          usedFallback = true;
-          for (const workplace of chunk) {
-            if (
-              haversine(place.lat, place.lon, workplace.lat, workplace.lon) <=
-              1250
-            )
-              reachable += workplace.weight;
-          }
-        }
-      }
-      const totalWeight = workplaces.reduce(
-        (sum, workplace) => sum + workplace.weight,
-        0,
-      );
-      rows.push(
-        populationRow(
-          "R2",
-          reachable,
-          usedFallback
-            ? "جایگزین فاصلهٔ مستقیم (OSRM در دسترس نبود)"
-            : "برآورد از Overpass، OSRM و محل‌های کار",
-          usedFallback
-            ? `Haversine · ${reachable} از ${totalWeight} وزن محل کار در ۱۵ دقیقه`
-            : `OSRM foot · ${reachable} از ${totalWeight} وزن محل کار در ۱۵ دقیقه`,
-          usedFallback ? 0.25 : 0.4,
-        ),
-      );
-    } catch {
-      messages.push("OSRM: دادهٔ محل‌های کار قابل دسترس در دسترس نبود.");
-    }
-  } else if (!messages.some((message) => message.includes("Overpass")))
-    messages.push("Overpass: محل کار قابل دسترسی یافت نشد.");
+  messages.push(
+    "R2: دادهٔ اشتغال واقعی در سطح محله به‌صورت خودکار موجود نیست؛ از ورود فایل رسمی استفاده کنید.",
+  );
   return {
     rows,
     points: [],

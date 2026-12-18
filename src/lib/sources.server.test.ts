@@ -29,8 +29,9 @@ describe("connectors registry", () => {
     expect(entry).toBeDefined();
     expect(entry?.kind).toBe("auto");
     expect(entry?.indicators).toEqual(
-      expect.arrayContaining(["P4", "P5", "N1", "R1", "R2", "R3"]),
+      expect.arrayContaining(["P4", "P5", "N1", "R1", "R3"]),
     );
+    expect(entry?.indicators).not.toContain("R2");
   });
 });
 

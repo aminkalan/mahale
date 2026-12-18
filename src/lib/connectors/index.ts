@@ -49,11 +49,11 @@ export const registry: {
   },
   {
     id: "worldpop-osrm",
-    indicators: ["P4", "P5", "N1", "R1", "R2", "R3"],
+    indicators: ["P4", "P5", "N1", "R1", "R3"],
     kind: "auto",
     source: "WorldPop / OSRM",
     caveat:
-      "برآورد جمعیتی و مسیریابی بر اساس داده WorldPop و OpenStreetMap؛ R2 شمار محل‌های کار قابل دسترس است (پروکسی شغلی)، نه شغل واقعی. در صورت نبود داده ردیفی ثبت نمی‌شود.",
+      "برآورد جمعیتی و مسیریابی بر اساس داده WorldPop و OpenStreetMap؛ R2 (اشتغال واقعی) به‌صورت خودکار موجود نیست و از ورود فایل رسمی تأمین می‌شود. در صورت نبود داده ردیفی ثبت نمی‌شود.",
   },
   {
     id: "official-file",
