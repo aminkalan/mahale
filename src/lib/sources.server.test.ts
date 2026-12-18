@@ -58,6 +58,16 @@ describe("population connector", () => {
               headers: { "Content-Type": "application/json" },
             },
           );
+        if (target.includes("overpass-api.de"))
+          return new Response(
+            JSON.stringify({
+              elements: [{ type: "node", lat: place.lat, lon: place.lon }],
+            }),
+            {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            },
+          );
         return new Response("not found", { status: 404 });
       }),
     );

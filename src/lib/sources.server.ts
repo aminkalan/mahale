@@ -352,6 +352,25 @@ function populationRow(
     source,
   };
 }
+async function overpassWorkplaces(place: Place, signal?: AbortSignal) {
+  const query = `[out:json][timeout:25];(node["office"](around:${place.radius},${place.lat},${place.lon});way["office"](around:${place.radius},${place.lat},${place.lon});node["shop"](around:${place.radius},${place.lat},${place.lon});way["shop"](around:${place.radius},${place.lat},${place.lon});node["industrial"](around:${place.radius},${place.lat},${place.lon});way["industrial"](around:${place.radius},${place.lat},${place.lon}););out center;`;
+  const payload = await downloadJson(
+    `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`,
+    { signal },
+  );
+  const points: { lat: number; lon: number }[] = [];
+  for (const element of payload?.elements ?? []) {
+    if (typeof element?.lat === "number" && typeof element?.lon === "number")
+      points.push({ lat: element.lat, lon: element.lon });
+    else if (
+      typeof element?.center?.lat === "number" &&
+      typeof element?.center?.lon === "number"
+    )
+      points.push({ lat: element.center.lat, lon: element.center.lon });
+  }
+  return points.slice(0, 200);
+}
+
 async function population(
   place: Place,
   pois: Round["points"],
@@ -505,27 +524,38 @@ async function population(
       messages.push("OSRM: داده دسترسی به دانش در دسترس نبود.");
     }
   } else messages.push("OSRM: مرکز آموزشی برای دسترسی به دانش یافت نشد.");
-  const allPois = pois.slice(0, 40);
-  if (allPois.length) {
+  let workplaces: { lat: number; lon: number }[] = [];
+  try {
+    workplaces = await overpassWorkplaces(place, signal);
+  } catch {
+    messages.push("Overpass: دادهٔ محل‌های کار در دسترس نبود.");
+  }
+  if (workplaces.length) {
     try {
-      const durations = await osrmDurations(origin, allPois, "foot", signal);
-      const reachable = durations.filter(
-        (value) =>
-          typeof value === "number" && Number.isFinite(value) && value <= 900,
-      ).length;
+      let reachable = 0;
+      const chunkSize = 40;
+      for (let index = 0; index < workplaces.length; index += chunkSize) {
+        const chunk = workplaces.slice(index, index + chunkSize);
+        const durations = await osrmDurations(origin, chunk, "foot", signal);
+        reachable += durations.filter(
+          (value) =>
+            typeof value === "number" && Number.isFinite(value) && value <= 900,
+        ).length;
+      }
       rows.push(
         populationRow(
           "R2",
           reachable,
-          "برآورد از OSRM و نقاط خدمت OpenStreetMap",
-          `OSRM foot · ${reachable} از ${allPois.length} نقطه در ۱۵ دقیقه`,
+          "برآورد از Overpass، OSRM و محل‌های کار",
+          `OSRM foot · ${reachable} از ${workplaces.length} محل کار در ۱۵ دقیقه`,
           0.4,
         ),
       );
     } catch {
       messages.push("OSRM: داده دسترسی به فرصت شغلی در دسترس نبود.");
     }
-  } else messages.push("OSRM: نقطه خدمتی برای دسترسی به فرصت شغلی یافت نشد.");
+  } else if (!messages.some((message) => message.includes("Overpass")))
+    messages.push("Overpass: محل کاری برای دسترسی به فرصت شغلی یافت نشد.");
   return {
     rows,
     points: [],
