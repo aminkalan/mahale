@@ -275,21 +275,6 @@ function haversine(lat1: number, lon1: number, lat2: number, lon2: number) {
     Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
   return 2 * radius * Math.asin(Math.sqrt(a));
 }
-function circlePolygon(place: Place, sides = 16) {
-  const cos = Math.cos((place.lat * Math.PI) / 180);
-  const dLat = place.radius / 111000;
-  const dLon = place.radius / (111000 * cos);
-  const points: [number, number][] = [];
-  for (let index = 0; index < sides; index++) {
-    const angle = (index / sides) * 2 * Math.PI;
-    points.push([
-      place.lon + dLon * Math.cos(angle),
-      place.lat + dLat * Math.sin(angle),
-    ]);
-  }
-  points.push(points[0]);
-  return points;
-}
 function sampleGrid(place: Place) {
   const points: { lat: number; lon: number }[] = [];
   const size = 4;
@@ -309,21 +294,6 @@ async function downloadJson(url: string, init?: RequestInit) {
   const result = await fetch(url, init);
   if (!result.ok) throw Error("unavailable");
   return result.json();
-}
-async function worldPopTotal(place: Place, signal?: AbortSignal) {
-  const payload = await downloadJson("https://api.worldpop.org/v3/population", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      geojson: { type: "Polygon", coordinates: [circlePolygon(place)] },
-      year: 2025,
-    }),
-    signal,
-  });
-  const value = payload?.total_population;
-  if (typeof value !== "number" || !Number.isFinite(value) || value < 0)
-    throw Error("missing");
-  return value;
 }
 async function worldPopPoint(lon: number, lat: number, signal?: AbortSignal) {
   const payload = await downloadJson(
@@ -556,11 +526,6 @@ async function population(
       messages.push("OSRM: داده دسترسی به فرصت شغلی در دسترس نبود.");
     }
   } else messages.push("OSRM: نقطه خدمتی برای دسترسی به فرصت شغلی یافت نشد.");
-  try {
-    await worldPopTotal(place, signal);
-  } catch {
-    messages.push("WorldPop: جمعیت کل محدوده قابل دریافت نبود.");
-  }
   return {
     rows,
     points: [],
